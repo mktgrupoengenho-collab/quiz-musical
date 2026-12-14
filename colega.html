@@ -3,26 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#081630">
+  <meta name="theme-color" content="#172017">
   <meta name="referrer" content="no-referrer">
   <title>Quem é esse colega? · Confra Grupo Engenho</title>
-  <link rel="stylesheet" href="./confra.css">
+  <link rel="stylesheet" href="./confra.css?v=verde-musgo">
   <style>
     .colleague {
-      --blue: #102a50;
-      --blue-border: #345581;
-      --gold: #ffdb62;
-      --ink: #f4f8ff;
-      --muted: #a5badb;
-      --peach: #ffe18b;
-      --line: var(--blue-border);
-      --panel: #102540;
-      background: radial-gradient(ellipse at 30% 0%, #162d62, transparent 64%), #081225;
+      --gold: #f2d283;
+      background: radial-gradient(ellipse at 30% 0%, #38492c, transparent 64%), var(--bg);
     }
     .colleague .trivia-header { align-items: center; padding-block: 18px; }
-    .colleague .control:hover:not(:disabled) { background: #1d3c67; }
-    .colleague .control-accent { color: #0e2143; background: var(--gold); border-color: var(--gold); }
-    .colleague .control-accent:hover:not(:disabled) { color: #0e2143; background: #ffea9e; }
+    .colleague .control-accent { color: #29301d; background: var(--gold); border-color: var(--gold); }
+    .colleague .control-accent:hover:not(:disabled) { background: #ffe6a7; }
     .colleague .control[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
     .colleague-stage {
       position: relative;
@@ -30,16 +22,16 @@
       overflow: hidden;
       min-height: 520px;
       padding: clamp(19px, 4vw, 42px);
-      border: 1px solid #5173a5;
+      border: 1px solid #82976a;
       border-radius: 25px;
-      background: radial-gradient(ellipse at 24% 55%, #2d83d5 0%, #154383 50%, #12213f 100%);
+      background: radial-gradient(ellipse at 24% 55%, #6d854e 0%, #3b542e 50%, #243721 100%);
     }
     .colleague-stage::before {
       content: "";
       position: absolute;
       z-index: -1;
       inset: 0;
-      background: repeating-conic-gradient(from 12deg at 26% 55%, #81caff28 0deg 12deg, transparent 12deg 29deg);
+      background: repeating-conic-gradient(from 12deg at 26% 55%, #deedb22c 0deg 12deg, transparent 12deg 29deg);
       mask-image: linear-gradient(110deg, #000 0% 38%, transparent 78%);
     }
     .colleague-stage-header { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
@@ -52,13 +44,13 @@
       letter-spacing: -.055em;
       text-transform: uppercase;
       text-wrap: balance;
-      text-shadow: 0 4px #092451;
+      text-shadow: 0 4px #283820;
     }
     .colleague-counter {
       flex: none;
       margin: 0;
-      background: #0a2045;
-      border: 1px solid #ffdb6280;
+      background: #25391f;
+      border: 1px solid #f2d28380;
       border-radius: 20px;
       padding: .35em .8em;
       color: var(--gold);
@@ -80,7 +72,7 @@
       width: min(100%, 380px);
       height: auto;
       overflow: visible;
-      filter: drop-shadow(0 0 18px #93daff80) drop-shadow(0 13px 23px #091c4d87);
+      filter: drop-shadow(0 0 18px #d2e6a380) drop-shadow(0 13px 23px #10200e87);
     }
     .colleague-figure .figure-shape { display: none; }
     .colleague-stage[data-silhouette="neutra"] #figure-neutral,
@@ -94,25 +86,25 @@
       gap: 12px;
       min-height: 66px;
       padding: 11px 14px;
-      color: #bdd0ec;
-      border: 1px dashed #80a8e278;
+      color: #e0e9ce;
+      border: 1px dashed #b1c5959e;
       border-radius: 14px;
-      background: #0d2455b5;
+      background: #233520bd;
     }
-    .clue.open { border: 1px solid #f9d65b9e; color: var(--ink); background: #091f45; }
+    .clue.open { border: 1px solid #f2d2839e; color: var(--ink); background: #21341d; }
     .clue-number {
       display: grid;
       place-items: center;
       aspect-ratio: 1;
-      border: 1px solid #698cc0;
+      border: 1px solid #92a982;
       border-radius: 50%;
-      color: #d4e6ff;
+      color: #e0e9ce;
       font-weight: 850;
     }
-    .clue.open .clue-number { background: var(--gold); color: #132750; border-color: var(--gold); }
+    .clue.open .clue-number { background: var(--gold); color: #29301d; border-color: var(--gold); }
     .clue-text { margin: 0; font-size: clamp(.92rem, 1.8vw, 1.35rem); line-height: 1.23; font-weight: 720; overflow-wrap: anywhere; }
     .colleague-answer { color: var(--gold); margin: 14px 0 0; font-size: clamp(1.3rem, 3vw, 2.5rem); line-height: 1.08; font-weight: 900; overflow-wrap: anywhere; }
-    .colleague-sector { margin: 4px 0 0; color: #d8e9ff; font-size: clamp(.86rem, 1.4vw, 1.1rem); font-weight: 650; overflow-wrap: anywhere; }
+    .colleague-sector { margin: 4px 0 0; color: var(--ink); font-size: clamp(.86rem, 1.4vw, 1.1rem); font-weight: 650; overflow-wrap: anywhere; }
     .colleague .quiz-controls { gap: 8px; margin-bottom: 12px; }
     .silhouette-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin: 0 0 16px; }
     .silhouette-controls span { color: var(--muted); font-size: .85rem; margin-right: 3px; }
@@ -120,7 +112,7 @@
     .sheet-settings {
       border: 1px solid var(--line);
       border-radius: 14px;
-      background: #102540;
+      background: var(--panel);
       padding: 12px 15px;
       margin: 12px 0 25px;
       color: var(--muted);
@@ -132,10 +124,10 @@
     .sheet-field input {
       display: block;
       width: 100%;
-      border: 1px solid var(--blue-border);
+      border: 1px solid var(--line);
       border-radius: 9px;
       padding: 9px;
-      background: #081630;
+      background: var(--bg);
       color: var(--ink);
       font: inherit;
     }
@@ -157,7 +149,10 @@
 <body class="trivia colleague">
   <main class="frame">
     <header class="trivia-header" id="presenter" hidden>
-      <a class="back-link" href="./">← Hub da confra</a>
+      <div class="game-brand">
+        <a class="back-link" href="./">← Hub da confra</a>
+        <span class="brand-mark brand-small"><img src="./logo-grupo-engenho.png" alt="Grupo Engenho"></span>
+      </div>
       <button class="control" id="open-screen" type="button">↗ Abrir telão</button>
     </header>
 
@@ -168,7 +163,7 @@
       </div>
       <div class="colleague-layout">
         <figure class="colleague-figure" aria-label="Silhueta">
-          <svg viewBox="0 0 260 244" aria-hidden="true" fill="#081226">
+          <svg viewBox="0 0 260 244" aria-hidden="true" fill="#121e12">
             <path id="figure-neutral" class="figure-shape" d="M25 224c-1-30 22-51 53-63l24-9 4-22c-13-7-25-23-28-38-10 4-17-4-17-15 0-8 4-13 11-15-1-22 7-41 24-53 18-12 47-12 65 0 18 12 26 32 25 54 7 1 11 6 11 14 0 11-7 19-16 15-4 16-16 31-29 38l4 22 24 9c31 12 54 33 53 63-40 17-74 20-104 20s-64-3-104-20Z"/>
             <path id="figure-male" class="figure-shape" d="M22 224c1-22 16-44 39-56 13-7 29-12 43-18l5-22c-13-9-20-22-23-37-9 1-15-5-16-15-1-7 2-13 8-15C66 47 68 33 73 24c4 7 10 6 15 1 15-18 40-25 63-17l-2-8c19 3 37 18 39 41 1 6 0 13-4 21 8 2 10 8 9 15-1 10-7 16-16 15-3 15-10 28-23 37l5 22c14 6 30 11 43 18 23 12 38 34 39 56-43 15-77 19-110 19-31 0-66-4-109-20Z"/>
             <path id="figure-female" class="figure-shape" d="M27 224c2-23 17-42 42-54l34-16 4-24c-13-8-23-20-27-37-9 2-15-5-15-14-1-7 2-12 8-15-1-19 5-38 18-51 16-16 44-19 66-9 15 6 25 18 30 31 14-10 33-7 44 6 11 14 9 31 7 46-3 24 6 39 16 47-21 4-39-4-46-20-6-14-3-31-3-43 0-10-7-16-14-14l-1 9c5 3 8 7 7 13 0 9-6 16-14 14-4 17-14 29-27 37l4 24 34 16c25 12 40 31 42 54-40 16-74 20-105 20-32 0-66-4-104-20Z"/>
@@ -212,13 +207,14 @@
     <button class="control fullscreen-control" id="fullscreen" type="button" hidden>Tela cheia</button>
   </main>
 
-  <script>
+  <script type="module">
+    import {getSheetSource, parseSheetLink, saveSheetSource} from './apresentacao.js';
+
     const byId = id => document.getElementById(id);
     const stage = byId('stage');
     const clueElements = Array.from(byId('clues').children);
     const choices = Array.from(byId('silhouette-controls').querySelectorAll('button'));
     const screenMode = new URLSearchParams(location.search).get('modo') === 'tela';
-    const storageKey = 'confraColleagueSheet';
     const silhouettes = new Map();
     let people = [];
     let activeRow = 0;
@@ -329,16 +325,11 @@
     }
 
     function buildSheetURL(value) {
-      const url = new URL(value);
-      const sheet = url.pathname.match(/^\/spreadsheets\/d\/([A-Za-z0-9_-]+)(?:\/|$)/);
-      if (url.origin !== 'https://docs.google.com' || !sheet) {
-        throw Error('Informe o link de uma planilha do Google.');
-      }
-      const gid = url.searchParams.get('gid') ?? new URLSearchParams(url.hash.slice(1)).get('gid');
-      const csv = new URL('https://docs.google.com/spreadsheets/d/' + sheet[1] + '/export');
+      const {id, gid} = parseSheetLink(value);
+      const csv = new URL('https://docs.google.com/spreadsheets/d/' + id + '/export');
       csv.searchParams.set('format', 'csv');
       csv.searchParams.set('range', 'B:F');
-      if (gid && /^\d+$/.test(gid)) csv.searchParams.set('gid', gid);
+      if (gid) csv.searchParams.set('gid', gid);
       return csv;
     }
 
@@ -357,7 +348,7 @@
         const {entries, pending} = readPeople(await result.text());
         people = entries;
         goTo(0);
-        try { localStorage.setItem(storageKey, source); } catch {}
+        saveSheetSource(source);
         status.textContent = entries.length
           ? `${entries.length} ${entries.length === 1 ? 'colega disponível' : 'colegas disponíveis'}${pending ? ' · ' + pending + ' com dicas pendentes' : ''}`
           : 'Ainda não há respostas completas com três dicas.';
@@ -404,6 +395,7 @@
       byId('open-screen').onclick = () => {
         const screenUrl = new URL(location.href);
         screenUrl.searchParams.set('modo', 'tela');
+        screenUrl.hash = '';
         screen = window.open(screenUrl, 'tela-quiz-colega', 'popup,width=1100,height=780');
         const popupStatus = byId('popup-status');
         popupStatus.hidden = Boolean(screen);
@@ -419,7 +411,7 @@
       };
       window.addEventListener('pageshow', event => { if (event.persisted) loadPeople(); });
       renderPresenter();
-      try { byId('sheet-url').value = localStorage.getItem(storageKey) ?? ''; } catch {}
+      byId('sheet-url').value = getSheetSource();
       if (byId('sheet-url').value) loadPeople();
       else {
         byId('sheet-settings').open = true;

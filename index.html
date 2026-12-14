@@ -3,17 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#191416">
+  <meta name="theme-color" content="#172017">
+  <meta name="referrer" content="no-referrer">
   <meta name="description" content="Jogos da confraternização do Grupo Engenho.">
   <title>Confra Grupo Engenho</title>
-  <link rel="stylesheet" href="./confra.css">
+  <link rel="stylesheet" href="./confra.css?v=verde-musgo">
 </head>
 <body class="hub">
   <main class="frame">
     <header class="hub-header">
-      <span class="monogram" aria-hidden="true">GE</span>
-      <span>Grupo Engenho</span>
+      <span class="brand-mark"><img src="./logo-grupo-engenho.png" alt="Grupo Engenho"></span>
+      <button class="control share-control" id="share-presentation" type="button">Copiar link da apresentação</button>
     </header>
+    <p class="share-feedback" id="share-feedback" role="status" hidden></p>
+    <input class="share-link" id="share-link" type="url" aria-label="Link da apresentação" readonly hidden>
     <section class="hero" aria-labelledby="hub-title">
       <div class="hero-copy">
         <p class="eyebrow">Confraternização</p>
@@ -46,7 +49,7 @@
         </div>
         <span class="card-arrow" aria-hidden="true">↗</span>
       </a>
-      <a class="game-card game-bingo" href="./bingo.html" style="--game-color:#ffc390;--art-color:#493021">
+      <a class="game-card game-bingo" href="./bingo.html">
         <div class="game-art" aria-hidden="true"><span>75</span></div>
         <div class="game-copy">
           <h2>Bingo</h2>
@@ -54,7 +57,7 @@
         </div>
         <span class="card-arrow" aria-hidden="true">↗</span>
       </a>
-      <a class="game-card" href="./colega.html" style="--game-color:#9ae0ff;--art-color:#153c61">
+      <a class="game-card game-colleague" id="colleague-game" href="./colega.html">
         <div class="game-art" aria-hidden="true"><span>✦</span></div>
         <div class="game-copy">
           <h2>Quem é esse colega?</h2>
@@ -64,5 +67,6 @@
       </a>
     </nav>
   </main>
+  <script type="module" src="./apresentacao.js"></script>
 </body>
 </html>
