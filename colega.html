@@ -109,29 +109,9 @@
     .silhouette-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin: 0 0 16px; }
     .silhouette-controls span { color: var(--muted); font-size: .85rem; margin-right: 3px; }
     .silhouette-controls .control { padding: 6px 9px; font-size: .81rem; }
-    .sheet-settings {
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      background: var(--panel);
-      padding: 12px 15px;
-      margin: 12px 0 25px;
-      color: var(--muted);
-      font-size: .86rem;
-    }
-    .sheet-settings summary { cursor: pointer; color: var(--ink); font-weight: 750; }
-    .sheet-settings form { margin-top: 12px; display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
-    .sheet-field { display: grid; gap: 5px; flex: 1 1 240px; }
-    .sheet-field input {
-      display: block;
-      width: 100%;
-      border: 1px solid var(--line);
-      border-radius: 9px;
-      padding: 9px;
-      background: var(--bg);
-      color: var(--ink);
-      font: inherit;
-    }
-    .sheet-status { margin: 9px 0 0; min-height: 1.2em; }
+    .sheet-settings { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 12px 0 25px; }
+    .sheet-settings[hidden] { display: none; }
+    .sheet-status { margin: 0; color: var(--muted); font-size: .86rem; }
     .colleague.audience .colleague-stage { min-height: calc(100dvh - 90px); display: grid; align-content: center; }
     .colleague.audience .colleague-layout { margin-top: 20px; }
     .colleague.audience .colleague-figure svg { width: min(100%, 58dvh, 520px); }
@@ -193,22 +173,16 @@
       <button class="control" data-choice="feminina" aria-pressed="false" type="button">Feminina</button>
     </div>
     <p class="popup-status" id="popup-status" role="status" hidden></p>
-    <details class="sheet-settings" id="sheet-settings" hidden>
-      <summary>Planilha de respostas</summary>
-      <form id="source-form">
-        <label class="sheet-field">
-          Link do Google Planilhas
-          <input id="sheet-url" type="url" autocomplete="off" spellcheck="false" required>
-        </label>
-        <button class="control" id="sync" type="submit">Atualizar lista</button>
-      </form>
-    </details>
-    <p class="sheet-status" id="sheet-status" role="status" hidden></p>
+    <div class="sheet-settings" id="sheet-settings" hidden>
+      <button class="control" id="sync" type="button">Atualizar lista</button>
+      <p class="sheet-status" id="sheet-status" role="status"></p>
+    </div>
     <button class="control fullscreen-control" id="fullscreen" type="button" hidden>Tela cheia</button>
   </main>
 
   <script type="module">
-    import {getSheetSource, parseSheetLink, saveSheetSource} from './apresentacao.js';
+    const responseSheet = new URL('https://docs.google.com/spreadsheets/d/1UAB49zLsykhLWPw8kFWvjkxj1pmsjK70RER_6NiiEpc/export');
+    responseSheet.search = new URLSearchParams({ format: 'csv', range: 'B:F', gid: '778492464' });
 
     const byId = id => document.getElementById(id);
     const stage = byId('stage');
@@ -324,40 +298,26 @@
       return {entries, pending};
     }
 
-    function buildSheetURL(value) {
-      const {id, gid} = parseSheetLink(value);
-      const csv = new URL('https://docs.google.com/spreadsheets/d/' + id + '/export');
-      csv.searchParams.set('format', 'csv');
-      csv.searchParams.set('range', 'B:F');
-      if (gid) csv.searchParams.set('gid', gid);
-      return csv;
-    }
-
     async function loadPeople() {
-      const source = byId('sheet-url').value.trim();
       const status = byId('sheet-status');
-      if (!source || byId('sync').disabled) return;
+      if (byId('sync').disabled) return;
       byId('sync').disabled = true;
       status.textContent = 'Buscando respostas no Google Planilhas…';
       try {
-        const url = buildSheetURL(source);
-        const result = await fetch(url, {cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(12000)});
+        const result = await fetch(responseSheet, {cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(12000)});
         if (!result.ok || !result.headers.get('content-type')?.includes('text/csv')) {
           throw Error('O Google não disponibilizou a leitura da planilha por esse link.');
         }
         const {entries, pending} = readPeople(await result.text());
         people = entries;
         goTo(0);
-        saveSheetSource(source);
         status.textContent = entries.length
           ? `${entries.length} ${entries.length === 1 ? 'colega disponível' : 'colegas disponíveis'}${pending ? ' · ' + pending + ' com dicas pendentes' : ''}`
           : 'Ainda não há respostas completas com três dicas.';
-        byId('sheet-settings').open = !entries.length;
       } catch (error) {
         status.textContent = error instanceof TypeError || error.name === 'TimeoutError'
-          ? 'Não foi possível consultar o Google Planilhas. Confira o link e tente atualizar novamente.'
+          ? 'Não foi possível consultar o Google Planilhas. Tente atualizar a lista novamente.'
           : error.message;
-        byId('sheet-settings').open = true;
       } finally {
         byId('sync').disabled = false;
       }
@@ -373,7 +333,7 @@
       });
       window.opener?.postMessage({type: 'colega-screen-ready'}, location.origin);
     } else {
-      for (const id of ['presenter', 'controls', 'silhouette-controls', 'sheet-settings', 'sheet-status']) byId(id).hidden = false;
+      for (const id of ['presenter', 'controls', 'silhouette-controls', 'sheet-settings']) byId(id).hidden = false;
       byId('previous').onclick = () => goTo(activeRow - 1);
       byId('next').onclick = () => goTo(activeRow + 1);
       byId('hint').onclick = () => {
@@ -405,18 +365,10 @@
       window.addEventListener('message', ({origin, source, data}) => {
         if (origin === location.origin && source === screen && data?.type === 'colega-screen-ready') renderPresenter();
       });
-      byId('source-form').onsubmit = event => {
-        event.preventDefault();
-        loadPeople();
-      };
+      byId('sync').onclick = loadPeople;
       window.addEventListener('pageshow', event => { if (event.persisted) loadPeople(); });
       renderPresenter();
-      byId('sheet-url').value = getSheetSource();
-      if (byId('sheet-url').value) loadPeople();
-      else {
-        byId('sheet-settings').open = true;
-        byId('sheet-status').textContent = 'Informe o link da planilha uma vez neste navegador. A lista será atualizada sempre que o quiz abrir.';
-      }
+      loadPeople();
     }
   </script>
 </body>
