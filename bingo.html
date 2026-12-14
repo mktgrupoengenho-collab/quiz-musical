@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#191416">
+  <title>Bingo · Confra Grupo Engenho</title>
+  <link rel="stylesheet" href="./confra.css">
+  <style>
+    .bingo {
+      --bingo-b: #d6baff;
+      --bingo-i: #dcf68d;
+      --bingo-n: #ffc390;
+      --bingo-g: #ffb0a7;
+      --bingo-o: #a7e8dc;
+    }
+    .bingo [data-letter="B"] { --ball-color: var(--bingo-b); }
+    .bingo [data-letter="I"] { --ball-color: var(--bingo-i); }
+    .bingo [data-letter="N"] { --ball-color: var(--bingo-n); }
+    .bingo [data-letter="G"] { --ball-color: var(--bingo-g); }
+    .bingo [data-letter="O"] { --ball-color: var(--bingo-o); }
+    .bingo-stage {
+      --ball-color: var(--peach);
+      --round-color: var(--ball-color);
+      min-height: clamp(350px, 58vh, 650px);
+      padding: clamp(15px, 3vw, 34px);
+    }
+    .bingo .stage-meta { justify-content: space-between; }
+    .bingo-display {
+      display: grid;
+      flex: 1;
+      place-content: center;
+      justify-items: center;
+      gap: 18px;
+      padding: 18px 0;
+    }
+    .bingo-ball {
+      width: clamp(195px, 40vw, 330px);
+      aspect-ratio: 1;
+      position: relative;
+      display: grid;
+      place-content: center;
+      justify-items: center;
+      border: 7px solid var(--ball-color);
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 25%, #fff9df, var(--ball-color) 64%, #d98b73);
+      box-shadow: 0 0 0 1px var(--ball-color), 0 0 0 12px #ffffff0b, 0 14px 52px #12090c9c;
+      color: #26191e;
+      line-height: .95;
+    }
+    .bingo-ball::before { content: ""; position: absolute; inset: 10px; border: 1px solid #38232c50; border-radius: 50%; pointer-events: none; }
+    .bingo-letter { font-weight: 900; font-size: clamp(1.3rem, 3.8vw, 2.7rem); }
+    .bingo-number { font: 700 clamp(5.1rem, 13vw, 10rem)/.88 var(--serif); letter-spacing: -.075em; padding-right: .05em; }
+    .bingo-empty .bingo-ball { background: #30232a; color: var(--peach); box-shadow: none; border-color: #705059; }
+    .bingo-empty .bingo-ball::before { border-color: #896471; }
+    .bingo-panel { padding: 16px 0; }
+    .bingo-panel table { width: min(100%, 780px); margin-inline: auto; table-layout: fixed; border-collapse: separate; border-spacing: 5px 3px; }
+    .bingo-panel th {
+      color: var(--ball-color);
+      border-bottom: 2px solid var(--ball-color);
+      padding-bottom: 4px;
+      font: 700 clamp(1.2rem, 4vw, 2rem)/1 var(--serif);
+    }
+    .bingo-panel td {
+      height: clamp(22px, 3.4vh, 35px);
+      border: 1px solid #715860;
+      border-radius: 6px;
+      background: #2f2530;
+      color: #c8b4bd;
+      text-align: center;
+      font-size: clamp(.82rem, 2vw, 1.15rem);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+    .bingo-panel td.drawn { color: #221920; border-color: var(--ball-color); background: var(--ball-color); }
+    .bingo-panel td.latest { outline: 2px solid #fff3e3; outline-offset: 1px; font-weight: 900; }
+    .bingo-legend { display: flex; justify-content: center; gap: 8px 18px; flex-wrap: wrap; margin: 8px 0 0; color: var(--muted); font-size: .78rem; }
+    .bingo-legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .bingo-legend i { width: .75rem; height: .75rem; border-radius: 2px; display: inline-block; background: var(--peach); }
+    .bingo-legend .last-mark { outline: 1px solid var(--ink); outline-offset: 2px; }
+    .bingo .quiz-controls .reset-button { margin-left: auto; }
+    .bingo.audience .bingo-ball { width: clamp(195px, min(53vw, 58dvh), 520px); }
+    .bingo.audience .bingo-number { font-size: clamp(6rem, min(24vw, 31dvh), 17rem); }
+    .bingo.audience .bingo-panel td { height: clamp(19px, 3.9dvh, 42px); }
+    @media (max-width: 480px) {
+      .bingo .quiz-controls .reset-button { margin-left: 0; }
+      .bingo-panel table { border-spacing: 3px; }
+    }
+  </style>
+</head>
+<body class="trivia bingo">
+  <main class="frame">
+    <header class="trivia-header" id="presenter" hidden>
+      <div>
+        <a class="back-link" href="./">← Hub da confra</a>
+        <h1>Bingo</h1>
+      </div>
+      <button class="control" id="open-screen" type="button">↗ Abrir telão</button>
+    </header>
+
+    <section class="stage bingo-stage" id="stage" aria-label="Sorteio do bingo">
+      <div class="stage-meta">
+        <p class="round-title" id="view-title">Bingo</p>
+        <p class="question-number" id="draw-count">0 de 75 sorteados</p>
+      </div>
+      <div class="bingo-display bingo-empty" id="ball-view">
+        <div class="bingo-ball" id="ball" role="status" aria-atomic="true" aria-label="Aguardando sorteio">
+          <span class="bingo-letter" id="ball-letter" aria-hidden="true"></span>
+          <span class="bingo-number" id="ball-number" aria-hidden="true">—</span>
+        </div>
+      </div>
+      <div class="bingo-panel" id="board-view" hidden>
+        <table aria-label="Painel dos números de 1 a 75">
+          <thead><tr id="board-head"></tr></thead>
+          <tbody id="board-body"></tbody>
+        </table>
+        <p class="bingo-legend" id="legend" hidden>
+          <span><i aria-hidden="true"></i> Sorteado</span>
+          <span><i class="last-mark" aria-hidden="true"></i> Último sorteado</span>
+        </p>
+      </div>
+      <progress class="stage-progress" id="progress" aria-label="Números sorteados" value="0" max="75"></progress>
+    </section>
+
+    <nav class="quiz-controls" id="controls" aria-label="Controles do bingo" hidden>
+      <button class="control control-accent" id="draw" type="button">Sortear número</button>
+      <button class="control" id="toggle-board" type="button" aria-controls="board-view" aria-expanded="false">Ver sorteados</button>
+      <button class="control reset-button" id="reset" type="button">Novo bingo</button>
+    </nav>
+    <p class="popup-status" id="popup-status" role="status" hidden></p>
+    <button class="control fullscreen-control" id="fullscreen" type="button" hidden>Tela cheia</button>
+  </main>
+
+  <script>
+    const letters = 'BINGO';
+    const perColumn = 15;
+    const total = perColumn * letters.length;
+    const allNumbers = Array.from({length: total}, (_, index) => index + 1);
+    const letterFor = number => letters[Math.floor((number - 1) / perColumn)];
+    const byId = id => document.getElementById(id);
+    const boardCells = new Map();
+    const screenMode = new URLSearchParams(location.search).get('modo') === 'tela';
+    const storageKey = 'confraBingoNumbers';
+    let drawn = [];
+    let boardVisible = false;
+    let screen;
+
+    for (const letter of letters) {
+      const cell = document.createElement('th');
+      cell.scope = 'col';
+      cell.textContent = letter;
+      cell.dataset.letter = letter;
+      byId('board-head').append(cell);
+    }
+    for (let row = 0; row < perColumn; row++) {
+      const line = byId('board-body').insertRow();
+      for (let column = 0; column < letters.length; column++) {
+        const number = column * perColumn + row + 1;
+        const cell = line.insertCell();
+        cell.textContent = number;
+        cell.dataset.letter = letters[column];
+        boardCells.set(number, cell);
+      }
+    }
+
+    function renderStage() {
+      const latest = drawn.at(-1);
+      const letter = latest ? letterFor(latest) : '';
+      byId('stage').dataset.letter = letter;
+      byId('view-title').textContent = boardVisible ? 'Painel de números' : latest ? 'Último número sorteado' : 'Aguardando sorteio';
+      byId('draw-count').textContent = `${drawn.length} de ${total} sorteados`;
+      byId('progress').value = drawn.length;
+      byId('ball-view').hidden = boardVisible;
+      byId('ball-view').classList.toggle('bingo-empty', !latest);
+      byId('ball').setAttribute('aria-label', latest ? `${letter} ${latest}` : 'Aguardando sorteio');
+      byId('ball-letter').textContent = letter;
+      byId('ball-number').textContent = latest ?? '—';
+      byId('board-view').hidden = !boardVisible;
+      byId('legend').hidden = !drawn.length;
+
+      if (boardVisible) {
+        const called = new Set(drawn);
+        for (const [number, cell] of boardCells) {
+          const isDrawn = called.has(number);
+          const isLatest = number === latest;
+          cell.classList.toggle('drawn', isDrawn);
+          cell.classList.toggle('latest', isLatest);
+          cell.setAttribute('aria-label', `${number}${isLatest ? ', último sorteado' : isDrawn ? ', sorteado' : ''}`);
+        }
+      }
+    }
+
+    function updateScreen() {
+      if (screen && !screen.closed) {
+        screen.postMessage({type: 'confra-bingo-state', drawn, boardVisible}, location.origin);
+      }
+    }
+
+    function renderPresenter() {
+      renderStage();
+      byId('draw').disabled = drawn.length === total;
+      byId('draw').textContent = drawn.length === total ? 'Todos os números sorteados' : 'Sortear número';
+      byId('reset').disabled = drawn.length === 0;
+      byId('toggle-board').textContent = boardVisible ? 'Voltar ao último número' : 'Ver sorteados';
+      byId('toggle-board').setAttribute('aria-expanded', boardVisible);
+      updateScreen();
+    }
+
+    function saveDraw() {
+      try {
+        sessionStorage.setItem(storageKey, JSON.stringify(drawn));
+      } catch {
+        // The current game can still run when browser storage is unavailable.
+      }
+    }
+
+    if (screenMode) {
+      document.body.classList.add('audience');
+      document.title = 'Telão · Bingo';
+      byId('fullscreen').hidden = !document.fullscreenEnabled;
+      byId('fullscreen').onclick = () => document.documentElement.requestFullscreen();
+      window.addEventListener('message', ({origin, source, data}) => {
+        if (origin !== location.origin || source !== window.opener || data?.type !== 'confra-bingo-state') return;
+        ({drawn, boardVisible} = data);
+        renderStage();
+      });
+      renderStage();
+      window.opener?.postMessage({type: 'confra-bingo-screen-ready'}, location.origin);
+    } else {
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(storageKey));
+        if (Array.isArray(saved)) drawn = [...new Set(saved.filter(number => allNumbers.includes(number)))];
+      } catch {
+        // Start a new game when there is no readable saved draw.
+      }
+      byId('presenter').hidden = false;
+      byId('controls').hidden = false;
+
+      byId('draw').onclick = () => {
+        const called = new Set(drawn);
+        const available = allNumbers.filter(number => !called.has(number));
+        if (!available.length) return;
+        drawn.push(available[Math.floor(Math.random() * available.length)]);
+        boardVisible = false;
+        saveDraw();
+        renderPresenter();
+      };
+      byId('toggle-board').onclick = () => {
+        boardVisible = !boardVisible;
+        renderPresenter();
+      };
+      byId('reset').onclick = () => {
+        if (!confirm('Começar um novo bingo e limpar os números sorteados?')) return;
+        drawn = [];
+        boardVisible = false;
+        saveDraw();
+        renderPresenter();
+      };
+      byId('open-screen').onclick = () => {
+        const screenUrl = new URL(location.href);
+        screenUrl.searchParams.set('modo', 'tela');
+        screen = window.open(screenUrl, 'tela-bingo-confra', 'popup,width=1100,height=780');
+        const popupStatus = byId('popup-status');
+        popupStatus.hidden = Boolean(screen);
+        popupStatus.textContent = screen ? '' : 'Permita janelas pop-up para abrir o telão.';
+        screen?.focus();
+      };
+      window.addEventListener('message', ({origin, source, data}) => {
+        if (origin === location.origin && source === screen && data?.type === 'confra-bingo-screen-ready') updateScreen();
+      });
+      renderPresenter();
+    }
+  </script>
+</body>
+</html>
