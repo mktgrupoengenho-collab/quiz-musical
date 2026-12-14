@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#191416">
+  <title>Quiz Grupo Engenho</title>
+  <link rel="stylesheet" href="./confra.css">
+</head>
+<body class="trivia">
+  <main class="frame">
+    <header class="trivia-header" id="presenter" hidden>
+      <div>
+        <a class="back-link" href="./">← Hub da confra</a>
+        <h1>Quiz Grupo Engenho</h1>
+      </div>
+      <button class="control" id="open-screen" type="button">↗ Abrir telão</button>
+    </header>
+
+    <nav class="round-controls" id="rounds" aria-label="Rodadas" hidden></nav>
+
+    <section class="stage" id="stage" data-round="1" aria-labelledby="question">
+      <div class="stage-meta">
+        <p class="round-title" id="round-title">Quiz Grupo Engenho</p>
+        <p class="question-number" id="question-number"></p>
+      </div>
+      <div class="stage-content" aria-live="polite" aria-atomic="true">
+        <h2 id="question">Aguardando o apresentador…</h2>
+        <div class="response" id="response" hidden>
+          <p class="response-label">Resposta</p>
+          <p class="answer" id="answer"></p>
+        </div>
+      </div>
+      <progress class="stage-progress" id="progress" aria-label="Progresso do quiz" value="0" max="30"></progress>
+    </section>
+
+    <nav class="quiz-controls" id="controls" aria-label="Controles do quiz" hidden>
+      <button class="control" id="previous" type="button">← Anterior</button>
+      <button class="control control-accent" id="reveal" type="button" aria-controls="response" aria-expanded="false">Revelar resposta</button>
+      <button class="control control-next" id="next" type="button">Próxima →</button>
+    </nav>
+    <p class="popup-status" id="popup-status" role="status" hidden></p>
+    <button class="control fullscreen-control" id="fullscreen" type="button" hidden>Tela cheia</button>
+  </main>
+
+  <script>
+    const roundData = [
+      {
+        title: 'Aquecimento',
+        entries: [
+          ['Em quais capitais brasileiras o Engenho Cozinha Brasileira possui unidades?', 'Manaus e Belém'],
+          ['Qual marca do grupo é especializada em peixes regionais?', 'Sagrado Peixe'],
+          ['Qual empresa do grupo atua no segmento de distribuição de alimentos?', 'CDA Comercial'],
+          ['Qual restaurante do grupo trabalha com parrilla?', 'Terra & Mar'],
+          ['Quais são as duas unidades do O Boteco?', 'Amazonas Shopping e Sumaúma Park Shopping'],
+          ['Qual marca do grupo tem como especialidade doces portugueses e cafés?', 'Sagrado Café'],
+          ['Em qual bairro está localizado o Sagrado Peixe?', 'Coroado'],
+          ['Qual é o nome do karaokê do O Boteco?', 'Karaoteco']
+        ]
+      },
+      {
+        title: 'Quem realmente conhece o grupo?',
+        entries: [
+          ['Quantos anos o Engenho comemorou em 2026?', '16 anos'],
+          ['Em que dia e mês é comemorado o aniversário do Engenho?', '8 de abril'],
+          ['Em qual ano o Engenho iniciou sua história, considerando seu aniversário de 2026?', '2010'],
+          ['Quantos anos a CDA Comercial comemorou em 2026?', '12 anos'],
+          ['Em qual avenida está localizado o Terra & Mar?', 'Avenida Mário Ypiranga'],
+          ['Em qual piso do Manauara Shopping está localizado o Engenho?', 'L1'],
+          ['Quais são os dois shoppings que possuem unidades do Engenho em Belém?', 'Boulevard Shopping e Pátio Belém'],
+          ['Quantas brinquedotecas possui o Sagrado Peixe?', 'Três'],
+          ['Quais são as duas marcas de cachaça do grupo?', 'Jambucana e Manaós'],
+          ['Quais são as três nacionalidades gastronômicas presentes na proposta do Terra & Mar?', 'Brasileira, portuguesa e argentina']
+        ]
+      },
+      {
+        title: 'Memória de elefante',
+        entries: [
+          ['Qual foi o nome da campanha do Engenho que sorteou motos em 2026?', 'Sabor que Premia'],
+          ['Qual era a marca das motos sorteadas nessa campanha?', 'Watts'],
+          ['Qual era o valor mínimo de consumo para ganhar um cupom nessa campanha?', 'R$ 200'],
+          ['Qual era o nome da campanha de Dia das Mães do Terra & Mar em 2026?', 'Memórias à mesa'],
+          ['Qual era o nome da campanha de Dia das Mães do Sagrado Peixe em 2026?', 'Sabores Sagrados de Mãe'],
+          ['Qual era o nome da campanha de Dia das Mães do O Boteco em 2026?', 'Amor em forma de brinde'],
+          ['Qual era o nome da campanha de Dia das Mães do Engenho em 2026?', 'Todo amor começa com ela']
+        ]
+      },
+      {
+        title: 'Pegadinhas',
+        entries: [
+          ['Qual unidade do Engenho fica no Amazonas Shopping?', 'Nenhuma. Quem fica lá é O Boteco.'],
+          ['Se um cliente visitar todas as unidades do Engenho em Manaus e Belém, quantos restaurantes terá visitado?', 'Quatro'],
+          ['Qual das marcas tem peixe no nome: Terra & Mar ou Sagrado Café?', 'Nenhuma das duas.'],
+          ['Se o Engenho comemorou 16 anos e a CDA 12 anos em 2026, qual é a diferença de idade entre as empresas?', 'Quatro anos'],
+          ['Um cliente quer cantar no Karaoteco. Ele precisa procurar o Engenho, o Terra & Mar ou o Sagrado Peixe?', 'Nenhum deles. Precisa procurar O Boteco.']
+        ]
+      }
+    ];
+
+    const questions = roundData.flatMap(({entries}, round) =>
+      entries.map(([question, answer]) => ({question, answer, round}))
+    );
+    const byId = id => document.getElementById(id);
+    const stage = byId('stage');
+    const viewIsScreen = new URLSearchParams(location.search).get('modo') === 'tela';
+    const roundButtons = [];
+    let questionIndex = 0;
+    let revealed = false;
+    let screen;
+
+    function renderStage(index, showAnswer) {
+      const item = questions[index];
+      byId('progress').value = item ? index + 1 : questions.length;
+      stage.dataset.round = item ? item.round + 1 : 4;
+      byId('round-title').textContent = item ? `Rodada ${item.round + 1} · ${roundData[item.round].title}` : 'Quiz Grupo Engenho';
+      byId('question-number').textContent = item ? `Pergunta ${index + 1} de ${questions.length}` : '';
+      byId('question').textContent = item ? item.question : 'Fim do quiz!';
+      byId('answer').textContent = showAnswer && item ? item.answer : '';
+      byId('response').hidden = !showAnswer || !item;
+    }
+
+    function updateScreen() {
+      if (screen && !screen.closed) {
+        screen.postMessage({type: 'engenho-question', index: questionIndex, revealed}, location.origin);
+      }
+    }
+
+    function renderPresenter() {
+      renderStage(questionIndex, revealed);
+      const item = questions[questionIndex];
+      roundButtons.forEach((button, round) => button.setAttribute('aria-pressed', item?.round === round));
+      byId('previous').disabled = questionIndex === 0;
+      byId('reveal').disabled = !item;
+      byId('reveal').textContent = revealed ? 'Ocultar resposta' : 'Revelar resposta';
+      byId('reveal').setAttribute('aria-expanded', revealed);
+      byId('next').textContent = !item ? 'Reiniciar quiz' : questionIndex === questions.length - 1 ? 'Encerrar quiz' : 'Próxima →';
+      updateScreen();
+    }
+
+    function goTo(index) {
+      questionIndex = Math.max(0, Math.min(questions.length, index));
+      revealed = false;
+      renderPresenter();
+    }
+
+    if (viewIsScreen) {
+      document.body.classList.add('audience');
+      document.title = 'Telão · Quiz Grupo Engenho';
+      byId('fullscreen').hidden = !document.fullscreenEnabled;
+      byId('fullscreen').onclick = () => document.documentElement.requestFullscreen();
+      window.addEventListener('message', ({origin, source, data}) => {
+        if (origin === location.origin && source === window.opener && data?.type === 'engenho-question') {
+          renderStage(data.index, data.revealed);
+        }
+      });
+      window.opener?.postMessage({type: 'engenho-screen-ready'}, location.origin);
+    } else {
+      byId('presenter').hidden = false;
+      byId('rounds').hidden = false;
+      byId('controls').hidden = false;
+      roundData.forEach(({title}, round) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'control round-button';
+        button.textContent = `Rodada ${round + 1} · ${title}`;
+        button.onclick = () => goTo(questions.findIndex(item => item.round === round));
+        byId('rounds').append(button);
+        roundButtons.push(button);
+      });
+
+      byId('previous').onclick = () => goTo(questionIndex - 1);
+      byId('next').onclick = () => goTo(questionIndex === questions.length ? 0 : questionIndex + 1);
+      byId('reveal').onclick = () => {
+        if (!questions[questionIndex]) return;
+        revealed = !revealed;
+        renderPresenter();
+      };
+      byId('open-screen').onclick = () => {
+        const screenUrl = new URL(location.href);
+        screenUrl.searchParams.set('modo', 'tela');
+        screen = window.open(screenUrl, 'tela-quiz-engenho', 'popup,width=1100,height=780');
+        const popupStatus = byId('popup-status');
+        popupStatus.hidden = Boolean(screen);
+        popupStatus.textContent = screen ? '' : 'Permita janelas pop-up para abrir o telão.';
+        screen?.focus();
+      };
+      window.addEventListener('message', ({origin, source, data}) => {
+        if (origin === location.origin && source === screen && data?.type === 'engenho-screen-ready') updateScreen();
+      });
+      document.addEventListener('keydown', event => {
+        if (event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
+        const control = {ArrowLeft: 'previous', ArrowRight: 'next', r: 'reveal'}[event.key];
+        if (control) {
+          event.preventDefault();
+          byId(control).click();
+        }
+      });
+
+      renderPresenter();
+    }
+  </script>
+</body>
+</html>

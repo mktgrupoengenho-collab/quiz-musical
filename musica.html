@@ -1,0 +1,141 @@
+<!doctype html><html lang="pt-BR"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>Qual é a música?</title>
+<style>
+.hub-link{display:inline-block;margin-bottom:14px;color:#dafa72;text-decoration:none;font-weight:700}.hub-link:hover{text-decoration:underline}
+*{box-sizing:border-box}body{margin:auto;max-width:1060px;padding:4vw 3vw;background:radial-gradient(ellipse at top left,#43236b,transparent 66%),#100e20;color:#fff;font:17px system-ui;min-height:100vh}
+header,section,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1{letter-spacing:-.055em;font-size:clamp(32px,5vw,62px);margin:0}b,small{color:#dafa72;letter-spacing:.15em;font-weight:800}section{margin:28px 0;background:#ffffff0a;border:1px solid #ffffff22;padding:22px;border-radius:24px}article{flex:1;text-align:center;min-width:240px}strong{display:block;font:bold 100px system-ui;letter-spacing:-.07em}button,select,textarea{border:0;border-radius:14px;padding:15px;color:white;background:#373151;font:bold 16px system-ui;cursor:pointer}button:hover{filter:brightness(1.2)}nav button{flex:auto}#play{background:#dafa72;color:#151426}#show{background:#9253ed}iframe{border-radius:14px;width:100%;height:auto;aspect-ratio:16/9;min-height:200px}aside{width:min(100%,440px)}details,p{margin:22px 0;color:#cec8e3}summary{cursor:pointer}textarea{width:100%;font-weight:400;margin:14px 0}#answer{font-size:24px}main{text-align:center;width:100%;margin:auto}main strong{font-size:28vh}main h2{font-size:5vw}main h1{font-size:8vw}main b{font-size:3vw}progress{width:80%;accent-color:#dafa72}body:has(main){display:flex;max-width:none}
+</style>
+<header><div><a class="hub-link" href="./">← Hub da confra</a><br><small>♫ &nbsp; PAINEL DO APRESENTADOR</small><h1>Qual é a música?</h1></div><button id="screen">↗ Abrir telão</button></header>
+<section><article><b id="round"></b><strong id="time"></strong><progress id="bar"></progress><p id="msg">Conectando ao YouTube…</p><div id="answer"></div></article><aside><div id="player"></div>Somente o apresentador vê o vídeo.</aside></section>
+<nav><button id="play">▶ Tocar</button><button id="more">+ 5 s</button><button id="repeat">↻ Repetir</button><button id="show">Revelar música</button><button id="next">Próxima →</button></nav>
+<p>Trecho inicial <select id="duration"><option>3</option><option selected>5</option><option>10</option><option>15</option><option>20</option><option>30</option></select> s &nbsp; Prolongar por <select id="extra"><option selected>5</option><option>10</option><option>15</option><option>30</option></select> s</p>
+<details open><summary>Repertório · <span id="count"></span></summary>
+<p>Cole uma playlist pública ou não listada, ou um link de vídeo por linha. Para definir a resposta, use link | Música — Artista.</p>
+<textarea id="links" rows="3"></textarea><button id="load">Carregar repertório</button> <button id="conference">Usar playlist da confraternização</button> <span id="note"></span><p>Ou selecione músicas do computador. O nome de cada arquivo será a resposta.</p><input type=file multiple accept="audio/*" id="files"></details>
+<p>Arraste a janela do telão para a TV e dê dois cliques nela para ampliar. Use os botões deste painel para controlar o áudio.</p>
+<script>
+const $=id=>document.getElementById(id)
+let yt,p,w,ready=false,list=[],i=0,end=5,pos=0,active=false,reveal=false,started=false,pending=false
+let playbackTimer, videoError=''
+const previousExample='https://www.youtube.com/watch?v=tfhwXKd1W_o | Evidências — Chitãozinho e Xororó'
+const example='https://www.youtube.com/watch?v=UDhe726GhFs | Evidências — Chitãozinho e Xororó'
+const conferencePlaylistId='PLIJZWcYMB33A'
+const conferenceSongs=[
+ ['UDhe726GhFs','Evidências — Chitãozinho e Xororó'],
+ ['PjsYvtYZDnE','Flash — Zé Vaqueiro'],
+ ['oPEsF8Rj0w8','Tempo Perdido — Legião Urbana'],
+ ['F9JAlPODKnM','Vagalumes — Pollo'],
+ ['d_sQIBh01GQ','Anna Júlia — Los Hermanos'],
+ ['paEuuY8hyXs','Garçom — Reginaldo Rossi'],
+ ['2jRiR2IReZ8','Cedo ou Tarde — NX Zero','wxOM22kqdps'],
+ ['YOVw4drfaFM','Cheia de Manias — Raça Negra'],
+ ['XjmHy408m2E','Velha Infância — Tribalistas'],
+ ['0sXPSndsfWs','Exagerado — Cazuza','j3ddfgRtBCY'],
+ ['bvO9hWfgEew','Na Sua Estante — Pitty'],
+ ['_8GYiAF6lNg','Pé na Areia — Diogo Nogueira'],
+ ['XJWEWX7IGg0','Até Que Durou — Péricles'],
+ ['JwH-nyCJq7U','Xote da Alegria — Falamansa'],
+ ['TDsQiQuxo_o','Primeiros Erros — Capital Inicial','9-xbTIDuJfc'],
+ ['D0rNKAEgh28','Whisky a Go Go — Roupa Nova'],
+ ['1NNm7C0sMm0','Malandragem — Cássia Eller','3g9ULvFEA1s'],
+ ['W9Cp7ODkSNE','Um Minuto para o Fim do Mundo — CPM 22'],
+ ['WCZ3-g74SUY','Samurai — Djavan'],
+ ['LbepZGVriJU','Anjos (Pra Quem Tem Fé) — O Rappa'],
+ ['7ibUsgqta2s','Sorri, Sou Rei — Natiruts'],
+ ['ahj9DWx_RO0','Palpite — Vanessa Rangel'],
+ ['bdDN3oTHRlw','Amado — Vanessa da Mata','p_p17YtYViI'],
+ ['vO9UWtj-2aU','Tempos Modernos — Lulu Santos','Y5UnVRQwGbM'],
+ ['c6lql1wxnvk','Descobridor dos Sete Mares — Tim Maia','MRa-yG-_R4g'],
+ ['Ia9KwWCCSrA','La Belle de Jour — Alceu Valença'],
+ ['gF73KklLX6M','Quando a Chuva Passar — Ivete Sangalo','C7Ifcy53LpQ']
+].map(([originalId,title,alternativeId])=>({id:alternativeId??originalId,title,originalId}))
+const songLink=(id,title)=>'https://www.youtube.com/watch?v='+id+' | '+title
+const conferenceLinks=conferenceSongs.map(({id,title})=>songLink(id,title)).join('\n')
+const savedSongs=localStorage.quizSongs
+const savedLinks=savedSongs?.split('\n')??[]
+const savedConference=savedLinks.length===conferenceSongs.length&&conferenceSongs.every(({id,originalId,title},index)=>
+ savedLinks[index]===songLink(id,title)||savedLinks[index]===songLink(originalId,title))
+$('links').value=savedSongs&&savedSongs!==previousExample&&savedSongs!==example&&!savedConference?savedSongs:conferenceLinks
+function paint(){
+let t=Math.ceil(Math.max(0,end-pos)),a=reveal?(list[i]?.title||p?.getVideoData?.().title||'Título indisponível'):''
+let r='RODADA '+String(i+1).padStart(2,'0')
+$('round').textContent=r;$('time').textContent=t+'s';$('bar').max=end;$('bar').value=Math.max(0,end-pos);$('answer').textContent=a
+$('play').textContent=active?'Ⅱ Pausar':!t?'▶ Repetir':pos?'▶ Continuar':'▶ Tocar'
+if(w&&!w.closed){let m=w.document.querySelector('main');if(m){m.querySelector('b').textContent=r;m.querySelector('strong').textContent=reveal?'♫':t+'s';m.querySelector('h2').textContent=a||(active?'Escute bem…':!t?'Quem sabe?':'Valendo!')}}
+}
+$('screen').onclick=()=>{w=open('','tela','width=960,height=650');if(!w)return alert('Permita janelas pop-up para abrir o telão.')
+w.document.body.innerHTML=document.querySelector('style').outerHTML+'<main><b></b><h1>Qual é a música?</h1><strong></strong><h2></h2></main>';w.document.ondblclick=()=>w.document.documentElement.requestFullscreen();paint()}
+function stop(){
+clearTimeout(playbackTimer)
+const shouldPause=p===local||(p===yt&&ready&&(active||p.getPlayerState()===1))
+active=false
+if(shouldPause)p.pauseVideo()
+paint()}
+function reset(){started=reveal=active=false;pos=0;end=+$('duration').value;paint()}
+function cue(){videoError='';reset();$('count').textContent=list.length+' faixa(s)';$('msg').textContent='Preparando…'
+if(p===local)p.cueVideoById(list[i].id)
+else p.cueVideoById({videoId:list[i].id,startSeconds:0})}
+function load(){
+if(!ready){$('note').textContent='O YouTube ainda está indisponível. Você pode escolher um arquivo de áudio abaixo.';return}
+try{
+let rows=$('links').value.trim().split(/\n+/).map(x=>{let [link,title]=x.split('|').map(v=>v.trim()),u=new URL(link),id=u.searchParams.get('v')||(u.hostname==='youtu.be'?u.pathname.slice(1):'');return {id,title,pl:u.searchParams.get('list')}})
+let pl=rows.length===1&&rows[0].pl
+if(pl===conferencePlaylistId){rows=conferenceSongs;pl=false;$('links').value=conferenceLinks}
+if(!pl&&rows.some(x=>!/^[-\w]{11}$/.test(x.id)))throw Error()
+stop();p=yt;i=0;pending=!!pl;$('note').textContent=''
+if(pl){reset();list=[];$('count').textContent='Buscando…';p.cuePlaylist({list:pl,listType:'playlist',index:0});setTimeout(()=>{if(pending)$('note').textContent='Lista indisponível. Confira o link ou cole vídeos individuais.'},8000)}
+else{list=rows;cue();localStorage.quizSongs=$('links').value}
+}catch{$('note').textContent='Confira os links do YouTube.'}}
+$('load').onclick=load
+$('conference').onclick=()=>{$('links').value=conferenceLinks;load()}
+
+const audio=new Audio()
+let url
+const local={
+ pauseVideo(){audio.pause()},
+ cueVideoById(file){if(url)URL.revokeObjectURL(url);audio.src=url=URL.createObjectURL(file);$('msg').textContent='Áudio local pronto'},
+ getCurrentTime:()=>audio.currentTime,getPlayerState:()=>audio.paused?2:1,
+ seekTo(t){audio.currentTime=t},unMute(){audio.muted=false},
+ playVideo(){audio.play().catch(()=>{active=false;$('msg').textContent='Não foi possível tocar o arquivo';paint()})}
+}
+audio.onplaying=()=>{started=true;$('msg').textContent='Tocando…'}
+audio.onended=()=>{active=false;$('msg').textContent='Fim da música';paint()}
+$('files').onchange=e=>{
+ if(!e.target.files.length)return
+ stop();pending=false;p=local;i=0
+ list=Array.from(e.target.files,id=>({id,title:id.name.replace(/\.[^.]+$/,'')}))
+ cue()
+}
+function onYouTubeIframeAPIReady(){yt=new YT.Player('player',{playerVars:{playsinline:1,origin:location.origin},events:{onReady(){ready=true;if(p!==local)load()},onError({data}){if(p!==yt)return;clearTimeout(playbackTimer);active=false
+if(data===101||data===150)videoError='O YouTube restringiu a reprodução deste vídeo dentro do quiz. Avance ou escolha um arquivo de áudio.'
+else if(data===100)videoError='O vídeo está indisponível no YouTube. Avance ou escolha um arquivo de áudio.'
+else videoError=''
+$('msg').textContent=videoError||'O YouTube sinalizou um erro ('+data+'). Clique em Tocar para tentar novamente.';paint()},onStateChange({data}){if(p!==yt)return;
+if(data===5){if(pending){let ids=p.getPlaylist();if(!ids?.length)return;pending=false;list=ids.map(id=>({id}));localStorage.quizSongs=$('links').value;cue();return}
+if(!active&&!videoError)$('msg').textContent='Pronto para tocar'}
+if(data===1){if(!active)return stop();clearTimeout(playbackTimer);videoError='';started=true;$('msg').textContent='Tocando…'}
+if(data===0){clearTimeout(playbackTimer);active=false;$('msg').textContent='Fim da música'}
+paint()
+}}})}
+function run(restart=false){if(!list.length||(!ready&&p!==local))return
+if(p===yt&&videoError){$('msg').textContent=videoError;return}
+if(restart||pos>=end){pos=0;started=false;if(p===local)p.seekTo(0)}
+active=true;$('msg').textContent='Carregando áudio…'
+clearTimeout(playbackTimer)
+if(p===yt)playbackTimer=setTimeout(()=>{stop();$('msg').textContent='O YouTube não iniciou a reprodução. Tente outro vídeo ou escolha um arquivo de áudio.'},8000)
+p.unMute()
+if(p===yt&&!started)p.loadVideoById({videoId:list[i].id,startSeconds:0})
+else p.playVideo()
+paint()}
+$('play').onclick=()=>{if(active){stop();$('msg').textContent='Pausado'}else run()}
+$('more').onclick=()=>{end+=+$('extra').value;if(!active)run();paint()}
+$('extra').onchange=()=>$('more').textContent='+ '+$('extra').value+' s'
+$('duration').onchange=()=>{if(!pos&&!active){end=+$('duration').value;paint()}else $('note').textContent='Novo tempo a partir da próxima rodada.'}
+$('repeat').onclick=()=>run(true)
+$('show').onclick=()=>{stop();reveal=true;$('msg').textContent='Resposta';paint()}
+$('next').onclick=()=>{if(!list.length)return;stop();if(i+1===list.length&&!confirm('Fim do repertório. Voltar à primeira faixa?'))return;i=(i+1)%list.length;cue()}
+setInterval(()=>{if(active&&started&&p.getPlayerState()===1){pos=p.getCurrentTime();if(pos>=end){stop();$('msg').textContent='Quem sabe?'}paint()}},60)
+reset()
+if(location.protocol==='file:')$('msg').textContent='Abra pelo arquivo Abrir Quiz.command'
+else setTimeout(youtubeUnavailable,10000)
+function youtubeUnavailable(){if(!ready&&p!==local)$('msg').textContent='O YouTube não carregou. Você pode escolher um arquivo de áudio em Repertório.'}
+</script><script src="https://www.youtube.com/iframe_api" onerror="youtubeUnavailable()"></script></html>
