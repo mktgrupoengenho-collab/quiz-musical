@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#081630">
+  <meta name="referrer" content="no-referrer">
+  <title>Quem é esse colega? · Confra Grupo Engenho</title>
+  <link rel="stylesheet" href="./confra.css">
+  <style>
+    .colleague {
+      --blue: #102a50;
+      --blue-border: #345581;
+      --gold: #ffdb62;
+      --ink: #f4f8ff;
+      --muted: #a5badb;
+      --peach: #ffe18b;
+      --line: var(--blue-border);
+      --panel: #102540;
+      background: radial-gradient(ellipse at 30% 0%, #162d62, transparent 64%), #081225;
+    }
+    .colleague .trivia-header { align-items: center; padding-block: 18px; }
+    .colleague .control:hover:not(:disabled) { background: #1d3c67; }
+    .colleague .control-accent { color: #0e2143; background: var(--gold); border-color: var(--gold); }
+    .colleague .control-accent:hover:not(:disabled) { color: #0e2143; background: #ffea9e; }
+    .colleague .control[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
+    .colleague-stage {
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      min-height: 520px;
+      padding: clamp(19px, 4vw, 42px);
+      border: 1px solid #5173a5;
+      border-radius: 25px;
+      background: radial-gradient(ellipse at 24% 55%, #2d83d5 0%, #154383 50%, #12213f 100%);
+    }
+    .colleague-stage::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      background: repeating-conic-gradient(from 12deg at 26% 55%, #81caff28 0deg 12deg, transparent 12deg 29deg);
+      mask-image: linear-gradient(110deg, #000 0% 38%, transparent 78%);
+    }
+    .colleague-stage-header { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
+    .colleague-stage-header h1 {
+      color: var(--gold);
+      margin: 0;
+      font-size: clamp(1.82rem, 5.25vw, 4.4rem);
+      line-height: .97;
+      font-weight: 950;
+      letter-spacing: -.055em;
+      text-transform: uppercase;
+      text-wrap: balance;
+      text-shadow: 0 4px #092451;
+    }
+    .colleague-counter {
+      flex: none;
+      margin: 0;
+      background: #0a2045;
+      border: 1px solid #ffdb6280;
+      border-radius: 20px;
+      padding: .35em .8em;
+      color: var(--gold);
+      font-size: .83rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .colleague-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+      align-items: center;
+      gap: clamp(15px, 3vw, 35px);
+      min-height: 365px;
+      margin-top: 14px;
+    }
+    .colleague-figure { margin: 0; display: grid; place-items: center; min-width: 0; }
+    .colleague-figure svg {
+      display: block;
+      width: min(100%, 380px);
+      height: auto;
+      overflow: visible;
+      filter: drop-shadow(0 0 18px #93daff80) drop-shadow(0 13px 23px #091c4d87);
+    }
+    .colleague-figure .figure-shape { display: none; }
+    .colleague-stage[data-silhouette="neutra"] #figure-neutral,
+    .colleague-stage[data-silhouette="masculina"] #figure-male,
+    .colleague-stage[data-silhouette="feminina"] #figure-female { display: inline; }
+    .clue-list { display: grid; gap: 9px; list-style: none; padding: 0; margin: 0; }
+    .clue {
+      display: grid;
+      grid-template-columns: 2.25rem minmax(0, 1fr);
+      align-items: center;
+      gap: 12px;
+      min-height: 66px;
+      padding: 11px 14px;
+      color: #bdd0ec;
+      border: 1px dashed #80a8e278;
+      border-radius: 14px;
+      background: #0d2455b5;
+    }
+    .clue.open { border: 1px solid #f9d65b9e; color: var(--ink); background: #091f45; }
+    .clue-number {
+      display: grid;
+      place-items: center;
+      aspect-ratio: 1;
+      border: 1px solid #698cc0;
+      border-radius: 50%;
+      color: #d4e6ff;
+      font-weight: 850;
+    }
+    .clue.open .clue-number { background: var(--gold); color: #132750; border-color: var(--gold); }
+    .clue-text { margin: 0; font-size: clamp(.92rem, 1.8vw, 1.35rem); line-height: 1.23; font-weight: 720; overflow-wrap: anywhere; }
+    .colleague-answer { color: var(--gold); margin: 14px 0 0; font-size: clamp(1.3rem, 3vw, 2.5rem); line-height: 1.08; font-weight: 900; overflow-wrap: anywhere; }
+    .colleague-sector { margin: 4px 0 0; color: #d8e9ff; font-size: clamp(.86rem, 1.4vw, 1.1rem); font-weight: 650; overflow-wrap: anywhere; }
+    .colleague .quiz-controls { gap: 8px; margin-bottom: 12px; }
+    .silhouette-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin: 0 0 16px; }
+    .silhouette-controls span { color: var(--muted); font-size: .85rem; margin-right: 3px; }
+    .silhouette-controls .control { padding: 6px 9px; font-size: .81rem; }
+    .sheet-settings {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #102540;
+      padding: 12px 15px;
+      margin: 12px 0 25px;
+      color: var(--muted);
+      font-size: .86rem;
+    }
+    .sheet-settings summary { cursor: pointer; color: var(--ink); font-weight: 750; }
+    .sheet-settings form { margin-top: 12px; display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+    .sheet-field { display: grid; gap: 5px; flex: 1 1 240px; }
+    .sheet-field input {
+      display: block;
+      width: 100%;
+      border: 1px solid var(--blue-border);
+      border-radius: 9px;
+      padding: 9px;
+      background: #081630;
+      color: var(--ink);
+      font: inherit;
+    }
+    .sheet-status { margin: 9px 0 0; min-height: 1.2em; }
+    .colleague.audience .colleague-stage { min-height: calc(100dvh - 90px); display: grid; align-content: center; }
+    .colleague.audience .colleague-layout { margin-top: 20px; }
+    .colleague.audience .colleague-figure svg { width: min(100%, 58dvh, 520px); }
+    .colleague.audience .clue-text { font-size: clamp(1.1rem, 2.6vw, 2.25rem); }
+    @media (max-width: 640px) {
+      .colleague-layout { min-height: auto; grid-template-columns: 1fr; gap: 12px; margin-top: 4px; }
+      .colleague-figure svg { width: min(63%, 220px); }
+      .colleague.audience .colleague-figure svg { width: min(58%, 230px); }
+      .colleague-stage { min-height: auto; padding: 17px 14px; }
+      .colleague-stage-header h1 { font-size: clamp(1.46rem, 7.9vw, 2.7rem); }
+      .clue { min-height: 49px; grid-template-columns: 1.7rem minmax(0, 1fr); gap: 8px; padding: 8px 9px; }
+    }
+  </style>
+</head>
+<body class="trivia colleague">
+  <main class="frame">
+    <header class="trivia-header" id="presenter" hidden>
+      <a class="back-link" href="./">← Hub da confra</a>
+      <button class="control" id="open-screen" type="button">↗ Abrir telão</button>
+    </header>
+
+    <section class="colleague-stage" id="stage" data-silhouette="neutra" aria-labelledby="stage-title">
+      <div class="colleague-stage-header">
+        <h1 id="stage-title">Quem é esse colega?</h1>
+        <p class="colleague-counter" id="counter" hidden></p>
+      </div>
+      <div class="colleague-layout">
+        <figure class="colleague-figure" aria-label="Silhueta">
+          <svg viewBox="0 0 260 244" aria-hidden="true" fill="#081226">
+            <path id="figure-neutral" class="figure-shape" d="M25 224c-1-30 22-51 53-63l24-9 4-22c-13-7-25-23-28-38-10 4-17-4-17-15 0-8 4-13 11-15-1-22 7-41 24-53 18-12 47-12 65 0 18 12 26 32 25 54 7 1 11 6 11 14 0 11-7 19-16 15-4 16-16 31-29 38l4 22 24 9c31 12 54 33 53 63-40 17-74 20-104 20s-64-3-104-20Z"/>
+            <path id="figure-male" class="figure-shape" d="M22 224c1-22 16-44 39-56 13-7 29-12 43-18l5-22c-13-9-20-22-23-37-9 1-15-5-16-15-1-7 2-13 8-15C66 47 68 33 73 24c4 7 10 6 15 1 15-18 40-25 63-17l-2-8c19 3 37 18 39 41 1 6 0 13-4 21 8 2 10 8 9 15-1 10-7 16-16 15-3 15-10 28-23 37l5 22c14 6 30 11 43 18 23 12 38 34 39 56-43 15-77 19-110 19-31 0-66-4-109-20Z"/>
+            <path id="figure-female" class="figure-shape" d="M27 224c2-23 17-42 42-54l34-16 4-24c-13-8-23-20-27-37-9 2-15-5-15-14-1-7 2-12 8-15-1-19 5-38 18-51 16-16 44-19 66-9 15 6 25 18 30 31 14-10 33-7 44 6 11 14 9 31 7 46-3 24 6 39 16 47-21 4-39-4-46-20-6-14-3-31-3-43 0-10-7-16-14-14l-1 9c5 3 8 7 7 13 0 9-6 16-14 14-4 17-14 29-27 37l4 24 34 16c25 12 40 31 42 54-40 16-74 20-105 20-32 0-66-4-104-20Z"/>
+          </svg>
+        </figure>
+        <div class="colleague-clues" aria-live="polite">
+          <ol class="clue-list" id="clues">
+            <li class="clue"><span class="clue-number" aria-hidden="true">1</span><p class="clue-text">Dica 1</p></li>
+            <li class="clue"><span class="clue-number" aria-hidden="true">2</span><p class="clue-text">Dica 2</p></li>
+            <li class="clue"><span class="clue-number" aria-hidden="true">3</span><p class="clue-text">Dica 3</p></li>
+          </ol>
+          <p class="colleague-answer" id="answer" hidden></p>
+          <p class="colleague-sector" id="sector" hidden></p>
+        </div>
+      </div>
+    </section>
+
+    <nav class="quiz-controls" id="controls" aria-label="Controles do quiz" hidden>
+      <button class="control" id="previous" type="button">← Anterior</button>
+      <button class="control control-accent" id="hint" type="button">Mostrar dica 1</button>
+      <button class="control" id="reveal" type="button">Revelar colega</button>
+      <button class="control control-next" id="next" type="button">Próximo →</button>
+    </nav>
+    <div class="silhouette-controls" id="silhouette-controls" role="group" aria-label="Escolher silhueta" hidden>
+      <span>Silhueta</span>
+      <button class="control" data-choice="masculina" aria-pressed="false" type="button">Masculina</button>
+      <button class="control" data-choice="feminina" aria-pressed="false" type="button">Feminina</button>
+    </div>
+    <p class="popup-status" id="popup-status" role="status" hidden></p>
+    <details class="sheet-settings" id="sheet-settings" hidden>
+      <summary>Planilha de respostas</summary>
+      <form id="source-form">
+        <label class="sheet-field">
+          Link do Google Planilhas
+          <input id="sheet-url" type="url" autocomplete="off" spellcheck="false" required>
+        </label>
+        <button class="control" id="sync" type="submit">Atualizar lista</button>
+      </form>
+    </details>
+    <p class="sheet-status" id="sheet-status" role="status" hidden></p>
+    <button class="control fullscreen-control" id="fullscreen" type="button" hidden>Tela cheia</button>
+  </main>
+
+  <script>
+    const byId = id => document.getElementById(id);
+    const stage = byId('stage');
+    const clueElements = Array.from(byId('clues').children);
+    const choices = Array.from(byId('silhouette-controls').querySelectorAll('button'));
+    const screenMode = new URLSearchParams(location.search).get('modo') === 'tela';
+    const storageKey = 'confraColleagueSheet';
+    const silhouettes = new Map();
+    let people = [];
+    let activeRow = 0;
+    let clueCount = 0;
+    let showAnswer = false;
+    let screen;
+
+    function renderStage({position, total, silhouette, clues, answer, sector}) {
+      stage.dataset.silhouette = silhouette;
+      byId('counter').hidden = total === 0;
+      byId('counter').textContent = total ? `${position} / ${total}` : '';
+      clueElements.forEach((element, index) => {
+        element.classList.toggle('open', index < clues.length);
+        element.querySelector('.clue-text').textContent = clues[index] ?? `Dica ${index + 1}`;
+      });
+      byId('answer').textContent = answer;
+      byId('answer').hidden = !answer;
+      byId('sector').textContent = sector;
+      byId('sector').hidden = !sector;
+    }
+
+    function renderPresenter() {
+      const person = people[activeRow];
+      const state = {
+        position: activeRow + 1,
+        total: people.length,
+        silhouette: silhouettes.get(person?.key) ?? 'neutra',
+        clues: person?.clues.slice(0, clueCount) ?? [],
+        answer: showAnswer ? person.name : '',
+        sector: showAnswer ? person.sector : ''
+      };
+      renderStage(state);
+      byId('previous').disabled = activeRow === 0;
+      byId('next').disabled = activeRow >= people.length - 1;
+      byId('hint').disabled = !person || clueCount === clueElements.length;
+      byId('hint').textContent = clueCount < clueElements.length ? `Mostrar dica ${clueCount + 1}` : 'Três dicas reveladas';
+      byId('reveal').disabled = !person || clueCount < clueElements.length;
+      byId('reveal').textContent = showAnswer ? 'Ocultar resposta' : 'Revelar colega';
+      choices.forEach(button => {
+        button.disabled = !person;
+        button.setAttribute('aria-pressed', button.dataset.choice === state.silhouette);
+      });
+      if (screen && !screen.closed) screen.postMessage({type: 'colega-state', state}, location.origin);
+    }
+
+    function goTo(index) {
+      activeRow = index;
+      clueCount = 0;
+      showAnswer = false;
+      renderPresenter();
+    }
+
+    function parseCSV(source) {
+      const rows = [];
+      let row = [];
+      let value = '';
+      let quoted = false;
+      for (let index = 0; index < source.length; index++) {
+        const char = source[index];
+        if (quoted) {
+          if (char !== '"') value += char;
+          else if (source[index + 1] === '"') {
+            value += '"';
+            index++;
+          } else quoted = false;
+        } else if (char === '"' && !value) {
+          quoted = true;
+        } else if (char === ',') {
+          row.push(value);
+          value = '';
+        } else if (char === '\n' || char === '\r') {
+          rows.push([...row, value]);
+          row = [];
+          value = '';
+          if (char === '\r' && source[index + 1] === '\n') index++;
+        } else {
+          value += char;
+        }
+      }
+      if (quoted) throw Error('O Google retornou uma lista incompleta. Tente atualizar novamente.');
+      if (row.length || value) rows.push([...row, value]);
+      return rows;
+    }
+
+    function readPeople(csv) {
+      const [head = [], ...rows] = parseCSV(csv.replace(/^\uFEFF/, ''));
+      const normalize = text => text.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+      const headers = head.map(normalize);
+      const nameColumn = headers.findIndex(value => value === 'nomecompleto' || value === 'nome');
+      const sectorColumn = headers.indexOf('setor');
+      const clueColumns = ['1', '2', '3'].map(number => headers.findIndex(value => value === number || value === 'dica' + number));
+      if (nameColumn === -1 || clueColumns.includes(-1)) {
+        throw Error('Confira se a aba tem a coluna Nome Completo e as três colunas de dicas.');
+      }
+      let pending = 0;
+      const entries = [];
+      for (const [index, row] of rows.entries()) {
+        const name = row[nameColumn]?.trim();
+        if (!name) continue;
+        const clues = clueColumns.map(column => row[column]?.trim());
+        if (clues.some(clue => !clue)) {
+          pending++;
+          continue;
+        }
+        entries.push({key: name + '\n' + index, name, clues, sector: row[sectorColumn]?.trim() ?? ''});
+      }
+      return {entries, pending};
+    }
+
+    function buildSheetURL(value) {
+      const url = new URL(value);
+      const sheet = url.pathname.match(/^\/spreadsheets\/d\/([A-Za-z0-9_-]+)(?:\/|$)/);
+      if (url.origin !== 'https://docs.google.com' || !sheet) {
+        throw Error('Informe o link de uma planilha do Google.');
+      }
+      const gid = url.searchParams.get('gid') ?? new URLSearchParams(url.hash.slice(1)).get('gid');
+      const csv = new URL('https://docs.google.com/spreadsheets/d/' + sheet[1] + '/export');
+      csv.searchParams.set('format', 'csv');
+      csv.searchParams.set('range', 'B:F');
+      if (gid && /^\d+$/.test(gid)) csv.searchParams.set('gid', gid);
+      return csv;
+    }
+
+    async function loadPeople() {
+      const source = byId('sheet-url').value.trim();
+      const status = byId('sheet-status');
+      if (!source || byId('sync').disabled) return;
+      byId('sync').disabled = true;
+      status.textContent = 'Buscando respostas no Google Planilhas…';
+      try {
+        const url = buildSheetURL(source);
+        const result = await fetch(url, {cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(12000)});
+        if (!result.ok || !result.headers.get('content-type')?.includes('text/csv')) {
+          throw Error('O Google não disponibilizou a leitura da planilha por esse link.');
+        }
+        const {entries, pending} = readPeople(await result.text());
+        people = entries;
+        goTo(0);
+        try { localStorage.setItem(storageKey, source); } catch {}
+        status.textContent = entries.length
+          ? `${entries.length} ${entries.length === 1 ? 'colega disponível' : 'colegas disponíveis'}${pending ? ' · ' + pending + ' com dicas pendentes' : ''}`
+          : 'Ainda não há respostas completas com três dicas.';
+        byId('sheet-settings').open = !entries.length;
+      } catch (error) {
+        status.textContent = error instanceof TypeError || error.name === 'TimeoutError'
+          ? 'Não foi possível consultar o Google Planilhas. Confira o link e tente atualizar novamente.'
+          : error.message;
+        byId('sheet-settings').open = true;
+      } finally {
+        byId('sync').disabled = false;
+      }
+    }
+
+    if (screenMode) {
+      document.body.classList.add('audience');
+      document.title = 'Telão · Quem é esse colega?';
+      byId('fullscreen').hidden = !document.fullscreenEnabled;
+      byId('fullscreen').onclick = () => document.documentElement.requestFullscreen();
+      window.addEventListener('message', ({origin, source, data}) => {
+        if (origin === location.origin && source === window.opener && data?.type === 'colega-state') renderStage(data.state);
+      });
+      window.opener?.postMessage({type: 'colega-screen-ready'}, location.origin);
+    } else {
+      for (const id of ['presenter', 'controls', 'silhouette-controls', 'sheet-settings', 'sheet-status']) byId(id).hidden = false;
+      byId('previous').onclick = () => goTo(activeRow - 1);
+      byId('next').onclick = () => goTo(activeRow + 1);
+      byId('hint').onclick = () => {
+        clueCount++;
+        renderPresenter();
+      };
+      byId('reveal').onclick = () => {
+        showAnswer = !showAnswer;
+        renderPresenter();
+      };
+      choices.forEach(button => {
+        button.onclick = () => {
+          const {key} = people[activeRow];
+          if (silhouettes.get(key) === button.dataset.choice) silhouettes.delete(key);
+          else silhouettes.set(key, button.dataset.choice);
+          renderPresenter();
+        };
+      });
+      byId('open-screen').onclick = () => {
+        const screenUrl = new URL(location.href);
+        screenUrl.searchParams.set('modo', 'tela');
+        screen = window.open(screenUrl, 'tela-quiz-colega', 'popup,width=1100,height=780');
+        const popupStatus = byId('popup-status');
+        popupStatus.hidden = Boolean(screen);
+        popupStatus.textContent = screen ? '' : 'Permita janelas pop-up para abrir o telão.';
+        screen?.focus();
+      };
+      window.addEventListener('message', ({origin, source, data}) => {
+        if (origin === location.origin && source === screen && data?.type === 'colega-screen-ready') renderPresenter();
+      });
+      byId('source-form').onsubmit = event => {
+        event.preventDefault();
+        loadPeople();
+      };
+      window.addEventListener('pageshow', event => { if (event.persisted) loadPeople(); });
+      renderPresenter();
+      try { byId('sheet-url').value = localStorage.getItem(storageKey) ?? ''; } catch {}
+      if (byId('sheet-url').value) loadPeople();
+      else {
+        byId('sheet-settings').open = true;
+        byId('sheet-status').textContent = 'Informe o link da planilha uma vez neste navegador. A lista será atualizada sempre que o quiz abrir.';
+      }
+    }
+  </script>
+</body>
+</html>
